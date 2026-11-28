@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ enquiry.code }} — Quotation V{{ quotation.version }}</title>
+  <style>
+    @page { size: A4; margin: 18mm 15mm; }
+    body { font-family: "DejaVu Sans", sans-serif; font-size: 10pt; color: #14213d; }
+    h1 { font-size: 16pt; margin: 0 0 2mm; }
+    .muted { color: #5b6478; }
+    .head { border-bottom: 2px solid #0b7285; padding-bottom: 4mm; margin-bottom: 6mm; }
+    .grid { width: 100%; }
+    .grid td { vertical-align: top; width: 50%; padding: 0; }
+    table.items { width: 100%; border-collapse: collapse; margin-top: 4mm; }
+    table.items th { background: #e7f5f8; text-align: left; padding: 2mm; font-size: 9pt; }
+    table.items td { padding: 2mm; border-bottom: 1px solid #dde3ea; }
+    .num { text-align: right; }
+    .totals { margin-top: 6mm; width: 60%; margin-left: 40%; border-collapse: collapse; }
+    .totals td { padding: 1.5mm 2mm; }
+    .totals tr.grand td { border-top: 2px solid #0b7285; font-weight: bold; font-size: 11pt; }
+    footer { margin-top: 10mm; font-size: 8pt; }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <h1>Universal Water Chemicals Pvt. Ltd.</h1>
+    <div class="muted">Water treatment plants, chemicals, spares and services</div>
+  </div>
+
+  <table class="grid">
+    <tr>
+      <td>
+        <strong>Quotation V{{ quotation.version }}</strong><br>
+        Enquiry: {{ enquiry.code }}<br>
+        Date: {{ quotation.created_at|date:"d M Y" }}<br>
+        {% if quotation.valid_until %}Valid until: {{ quotation.valid_until|date:"d M Y" }}{% endif %}
+      </td>
+      <td>
+        <strong>{{ enquiry.customer.name }}</strong><br>
+        {{ enquiry.customer.contact_person }}<br>
+        {{ enquiry.customer.city }}{% if enquiry.customer.state %}, {{ enquiry.customer.state }}{% endif %}<br>
+        {{ enquiry.customer.phone }}
+      </td>
+    </tr>
+  </table>
+
+  <table class="items">
+    <thead>
+      <tr>
+        <th>#</th><th>Item</th><th>Description</th><th>UOM</th>
+        <th class="num">Qty</th><th class="num">Rate</th>
+        <th class="num">Disc %</th><th class="num">GST %</th><th class="num">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td>{{ item.item_code }}</td>
+        <td>{{ item.description }}</td>
+        <td>{{ item.uom }}</td>
+        <td class="num">{{ item.qty }}</td>
+        <td class="num">{{ item.unit_price }}</td>
+        <td class="num">{{ item.discount_pct }}</td>
+        <td class="num">{{ item.gst_rate }}</td>
+        <td class="num">{{ item.line_total }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <table class="totals">
+    <tr><td>Subtotal</td><td class="num">INR {{ quotation.subtotal }}</td></tr>
+    <tr><td>GST</td><td class="num">INR {{ quotation.tax_total }}</td></tr>
+    <tr class="grand"><td>Grand total</td><td class="num">INR {{ quotation.grand_total }}</td></tr>
+  </table>
+
+  {% if quotation.terms %}<p><strong>Terms</strong><br>{{ quotation.terms|linebreaksbr }}</p>{% endif %}
+
+  <footer class="muted">
+    Prices are snapshotted at the time this quotation was raised and are not affected by later
+    Price Master changes. Generated for {{ enquiry.code }} V{{ quotation.version }}.
+  </footer>
+</body>
+</html>
