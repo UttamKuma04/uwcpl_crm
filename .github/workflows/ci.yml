@@ -123,7 +123,9 @@ jobs:
           cache-dependency-path: frontend/package.json
 
       - run: npm install --no-audit --no-fund
-      - run: npx tsc --noEmit
+      # `tsc -b`, not `tsc --noEmit`: tsconfig.json is a solution file whose
+      # `files: []` means --noEmit would check nothing and exit 0.
+      - run: npx tsc -b
       - run: npx eslint . --ext .ts,.tsx
       - run: npm run build
 
