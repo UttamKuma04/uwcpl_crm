@@ -75,7 +75,11 @@ class QuotationViewSet(
 
         quotation = self.get_object()
         if quotation.pdf_key and default_storage.exists(quotation.pdf_key):
-            return Response({"url": default_storage.url(quotation.pdf_key), "status": "ready"})
+            # Absolute, because the web client is served from a different
+            # origin than the API and a relative /media/... path would resolve
+            # against the frontend. With S3 this is a presigned URL.
+            url = request.build_absolute_uri(default_storage.url(quotation.pdf_key))
+            return Response({"url": url, "status": "ready"})
 
         render_quotation_pdf.delay(quotation.pk)
         return Response(
