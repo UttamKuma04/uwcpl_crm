@@ -48,3 +48,6 @@ docs/er-diagram.dot
 
 # Production environment file, same rule as .env
 .env.prod
+
+# Rendered on the host from frontend/deploy/nginx-tls.conf
+deploy/generated/

@@ -1,0 +1,24 @@
+# Overlay that puts the stack behind TLS. Applied by deploy/aws/enable-tls.sh
+# after a certificate has been issued:
+#
+#   docker compose -f docker-compose.prod.yml -f docker-compose.tls.yml \
+#     --env-file .env.prod up -d
+services:
+  web:
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - media:/var/www/media:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - certbot-www:/var/www/certbot:ro
+      # Generated from nginx-tls.conf with the real hostname substituted in.
+      - ./deploy/generated/nginx-tls.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  letsencrypt:
+    external: true
+    name: uwcpl-letsencrypt
+  certbot-www:
+    external: true
+    name: uwcpl-certbot-www
