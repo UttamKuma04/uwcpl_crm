@@ -1,0 +1,2911 @@
+openapi: 3.0.3
+info:
+  title: UWCPL CRM API
+  version: 1.0.0
+  description: |-
+    Sales and Operations CRM for Universal Water Chemicals Pvt. Ltd.
+
+    One API serves the web app (Part 1) and the field-team mobile app (Part 2).
+paths:
+  /api/v1/auth/login/:
+    post:
+      operationId: v1_auth_login_create
+      description: POST /api/v1/auth/login/ -> access token in the body, refresh in
+        a cookie.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/auth/logout/:
+    post:
+      operationId: v1_auth_logout_create
+      description: POST /api/v1/auth/logout/ -> blacklist the refresh token and clear
+        the cookie.
+      tags:
+      - v1
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/refresh/:
+    post:
+      operationId: v1_auth_refresh_create
+      description: POST /api/v1/auth/refresh/ -> a fresh access token, rotating the
+        refresh cookie.
+      tags:
+      - v1
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/customers/:
+    get:
+      operationId: v1_customers_list
+      parameters:
+      - in: query
+        name: city
+        schema:
+          type: string
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: state
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCustomerList'
+          description: ''
+    post:
+      operationId: v1_customers_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomerRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomerRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+  /api/v1/dashboard/summary/:
+    get:
+      operationId: v1_dashboard_summary_retrieve
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+        description: YYYY-MM-DD
+      - in: query
+        name: date_to
+        schema:
+          type: string
+        description: YYYY-MM-DD
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/enquiries/:
+    get:
+      operationId: v1_enquiries_list
+      description: |-
+        Apply scope_enquiries to a DRF view's queryset.
+
+        Views needing extra select_related/prefetch_related build the optimised
+        queryset themselves and then call scope_queryset; get_queryset covers the
+        simple case.
+      parameters:
+      - in: query
+        name: created_after
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: created_before
+        schema:
+          type: string
+          format: date
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: enquiry_type
+        schema:
+          type: string
+          enum:
+          - DIRECT_QUOTATION
+          - SITE_VISIT
+        description: |-
+          * `DIRECT_QUOTATION` - Direct Quotation
+          * `SITE_VISIT` - Site Visit
+      - in: query
+        name: is_critical
+        schema:
+          type: boolean
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: plant_type
+        schema:
+          type: number
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Customer name or Enquiry ID
+      - in: query
+        name: segment
+        schema:
+          type: string
+          enum:
+          - CHEMICALS
+          - PLANTS
+          - SPARES_SERVICES
+        description: |-
+          * `PLANTS` - Plants
+          * `CHEMICALS` - Chemicals
+          * `SPARES_SERVICES` - Spares & Services
+      - in: query
+        name: source
+        schema:
+          type: number
+      - in: query
+        name: status
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - APPROVED
+            - CLASSIFIED
+            - IN_PROGRESS
+            - LOST
+            - NEW
+            - QUOTED
+            - REJECTED
+            - ROUTED
+            - SUBMITTED
+            - TL_ASSIGNED
+            - VISIT_ASSIGNED
+            - WON
+        description: |-
+          * `NEW` - New
+          * `CLASSIFIED` - Classified
+          * `ROUTED` - Routed
+          * `TL_ASSIGNED` - Team Leader Assigned
+          * `VISIT_ASSIGNED` - Visit Assigned
+          * `IN_PROGRESS` - In Progress
+          * `SUBMITTED` - Report Submitted
+          * `APPROVED` - Report Approved
+          * `REJECTED` - Report Rejected
+          * `QUOTED` - Quoted
+          * `WON` - Won
+          * `LOST` - Lost
+        explode: true
+        style: form
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEnquiryListList'
+          description: ''
+    post:
+      operationId: v1_enquiries_create
+      description: |-
+        Apply scope_enquiries to a DRF view's queryset.
+
+        Views needing extra select_related/prefetch_related build the optimised
+        queryset themselves and then call scope_queryset; get_queryset covers the
+        simple case.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnquiryCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EnquiryCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EnquiryCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnquiryDetail'
+          description: ''
+  /api/v1/enquiries/{enquiry_id}/followups/:
+    get:
+      operationId: v1_enquiries_followups_list
+      description: GET/POST /api/v1/enquiries/{id}/followups/
+      parameters:
+      - in: path
+        name: enquiry_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FollowUp'
+          description: ''
+    post:
+      operationId: v1_enquiries_followups_create
+      description: GET/POST /api/v1/enquiries/{id}/followups/
+      parameters:
+      - in: path
+        name: enquiry_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FollowUpCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FollowUpCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FollowUpCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowUp'
+          description: ''
+  /api/v1/enquiries/{enquiry_id}/quotations/:
+    post:
+      operationId: v1_enquiries_quotations_create
+      description: POST /api/v1/enquiries/{id}/quotations/ — create the next version.
+      parameters:
+      - in: path
+        name: enquiry_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuotationCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuotationCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuotationCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuotationDetail'
+          description: ''
+  /api/v1/enquiries/{id}/:
+    get:
+      operationId: v1_enquiries_retrieve
+      description: |-
+        Apply scope_enquiries to a DRF view's queryset.
+
+        Views needing extra select_related/prefetch_related build the optimised
+        queryset themselves and then call scope_queryset; get_queryset covers the
+        simple case.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this enquiry.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnquiryDetail'
+          description: ''
+  /api/v1/enquiries/{id}/assign-tl/:
+    post:
+      operationId: v1_enquiries_assign_tl_create
+      description: |-
+        Apply scope_enquiries to a DRF view's queryset.
+
+        Views needing extra select_related/prefetch_related build the optimised
+        queryset themselves and then call scope_queryset; get_queryset covers the
+        simple case.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this enquiry.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignTLRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AssignTLRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AssignTLRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnquiryDetail'
+          description: ''
+  /api/v1/enquiries/{id}/classify/:
+    post:
+      operationId: v1_enquiries_classify_create
+      description: |-
+        Apply scope_enquiries to a DRF view's queryset.
+
+        Views needing extra select_related/prefetch_related build the optimised
+        queryset themselves and then call scope_queryset; get_queryset covers the
+        simple case.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this enquiry.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassifyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClassifyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClassifyRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnquiryDetail'
+          description: ''
+  /api/v1/enquiries/{id}/events/:
+    get:
+      operationId: v1_enquiries_events_list
+      description: |-
+        Apply scope_enquiries to a DRF view's queryset.
+
+        Views needing extra select_related/prefetch_related build the optimised
+        queryset themselves and then call scope_queryset; get_queryset covers the
+        simple case.
+      parameters:
+      - in: query
+        name: created_after
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: created_before
+        schema:
+          type: string
+          format: date
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: enquiry_type
+        schema:
+          type: string
+          enum:
+          - DIRECT_QUOTATION
+          - SITE_VISIT
+        description: |-
+          * `DIRECT_QUOTATION` - Direct Quotation
+          * `SITE_VISIT` - Site Visit
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this enquiry.
+        required: true
+      - in: query
+        name: is_critical
+        schema:
+          type: boolean
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: plant_type
+        schema:
+          type: number
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Customer name or Enquiry ID
+      - in: query
+        name: segment
+        schema:
+          type: string
+          enum:
+          - CHEMICALS
+          - PLANTS
+          - SPARES_SERVICES
+        description: |-
+          * `PLANTS` - Plants
+          * `CHEMICALS` - Chemicals
+          * `SPARES_SERVICES` - Spares & Services
+      - in: query
+        name: source
+        schema:
+          type: number
+      - in: query
+        name: status
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - APPROVED
+            - CLASSIFIED
+            - IN_PROGRESS
+            - LOST
+            - NEW
+            - QUOTED
+            - REJECTED
+            - ROUTED
+            - SUBMITTED
+            - TL_ASSIGNED
+            - VISIT_ASSIGNED
+            - WON
+        description: |-
+          * `NEW` - New
+          * `CLASSIFIED` - Classified
+          * `ROUTED` - Routed
+          * `TL_ASSIGNED` - Team Leader Assigned
+          * `VISIT_ASSIGNED` - Visit Assigned
+          * `IN_PROGRESS` - In Progress
+          * `SUBMITTED` - Report Submitted
+          * `APPROVED` - Report Approved
+          * `REJECTED` - Report Rejected
+          * `QUOTED` - Quoted
+          * `WON` - Won
+          * `LOST` - Lost
+        explode: true
+        style: form
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEnquiryEventList'
+          description: ''
+  /api/v1/enquiries/{id}/lose/:
+    post:
+      operationId: v1_enquiries_lose_create
+      description: |-
+        Apply scope_enquiries to a DRF view's queryset.
+
+        Views needing extra select_related/prefetch_related build the optimised
+        queryset themselves and then call scope_queryset; get_queryset covers the
+        simple case.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this enquiry.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoseRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoseRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoseRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnquiryDetail'
+          description: ''
+  /api/v1/enquiries/{id}/routing/:
+    get:
+      operationId: v1_enquiries_routing_retrieve
+      description: |-
+        What the routing table says, without changing anything.
+
+        This is the endpoint behind the walkthrough's best demo: edit one rule
+        row in the admin and this response changes immediately.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this enquiry.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/enquiries/{id}/win/:
+    post:
+      operationId: v1_enquiries_win_create
+      description: |-
+        Apply scope_enquiries to a DRF view's queryset.
+
+        Views needing extra select_related/prefetch_related build the optimised
+        queryset themselves and then call scope_queryset; get_queryset covers the
+        simple case.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this enquiry.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WinRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WinRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WinRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnquiryDetail'
+          description: ''
+  /api/v1/followups/due/:
+    get:
+      operationId: v1_followups_due_retrieve
+      description: GET /api/v1/followups/due/ — today's pending items with ageing
+        buckets.
+      parameters:
+      - in: query
+        name: bucket
+        schema:
+          type: string
+        description: 'Filter to one ageing bucket: 0-30, 31-90 or 90+.'
+      - in: query
+        name: on_date
+        schema:
+          type: string
+        description: Defaults to today. Anything due on or before it is pending.
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/lookups/:
+    get:
+      operationId: v1_lookups_retrieve
+      description: GET /api/v1/lookups/ — every dropdown the UI needs, in one response.
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/me/:
+    get:
+      operationId: v1_me_retrieve
+      description: GET /api/v1/me/ -> role, actions and menus. The frontend's source
+        of truth.
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/v1/price-master/:
+    get:
+      operationId: v1_price_master_list
+      description: |-
+        GET /api/v1/price-master/ — read-only for every role.
+
+        There is deliberately no create/update/destroy here. "Editable by Admin
+        only" is enforced by the absence of a write path, not by a permission check
+        on one that exists; writes happen in the Django admin, which records
+        price_history through a signal.
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PriceMaster'
+          description: ''
+  /api/v1/price-master/{id}/:
+    get:
+      operationId: v1_price_master_retrieve
+      description: |-
+        GET /api/v1/price-master/ — read-only for every role.
+
+        There is deliberately no create/update/destroy here. "Editable by Admin
+        only" is enforced by the absence of a write path, not by a permission check
+        on one that exists; writes happen in the Django admin, which records
+        price_history through a signal.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this price master.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceMaster'
+          description: ''
+  /api/v1/quotations/:
+    get:
+      operationId: v1_quotations_list
+      description: |-
+        Read access to quotations, scoped through their enquiry.
+
+        `scope_prefix` is how the enquiry scoping rules reach a model one hop away:
+        a Sales user sees quotations on enquiries they own, and nothing else.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: enquiry
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - DRAFT
+          - SENT
+          - SUPERSEDED
+        description: |-
+          * `DRAFT` - Draft
+          * `SENT` - Sent
+          * `SUPERSEDED` - Superseded
+      - in: query
+        name: version
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedQuotationDetailList'
+          description: ''
+  /api/v1/quotations/{id}/:
+    get:
+      operationId: v1_quotations_retrieve
+      description: |-
+        Read access to quotations, scoped through their enquiry.
+
+        `scope_prefix` is how the enquiry scoping rules reach a model one hop away:
+        a Sales user sees quotations on enquiries they own, and nothing else.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this quotation.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuotationDetail'
+          description: ''
+  /api/v1/quotations/{id}/pdf/:
+    get:
+      operationId: v1_quotations_pdf_retrieve
+      description: |-
+        Return a link to the rendered PDF, generating it if needed.
+
+        Rendering happens in a Celery task: WeasyPrint takes a couple of
+        seconds, which would turn a 150 ms endpoint into a 3-second one and tie
+        up a worker that could serve twenty other requests.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this quotation.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '202':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/quotations/{id}/send/:
+    post:
+      operationId: v1_quotations_send_create
+      description: |-
+        Mark SENT. After this the quotation is immutable; only a new version
+        can supersede it.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this quotation.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuotationDetail'
+          description: ''
+  /api/v1/site-photos/:
+    post:
+      operationId: v1_site_photos_create
+      description: POST /api/v1/site-photos/ — record a photo that is already in storage.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SitePhotoRegisterRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SitePhotoRegisterRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SitePhotoRegisterRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SitePhoto'
+          description: ''
+  /api/v1/site-photos/presign/:
+    post:
+      operationId: v1_site_photos_presign_create
+      description: |-
+        POST /api/v1/site-photos/presign/ — reserved for Part 2.
+
+        Returns one upload target per requested filename. With S3 configured these
+        are presigned PUT URLs; without it, the response names the local fallback
+        so the contract is identical in shape either way.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PresignRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PresignRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PresignRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/site-reports/:
+    get:
+      operationId: v1_site_reports_list
+      parameters:
+      - in: query
+        name: attempt
+        schema:
+          type: integer
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: task
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSiteReportList'
+          description: ''
+    post:
+      operationId: v1_site_reports_create
+      description: |-
+        POST /site-reports/ — accepts client_uuid, and honours Idempotency-Key.
+
+        Part 1's technician screen posts here too, so the contract Part 2 will
+        use is exercised by this submission rather than merely declared.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteReportCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SiteReportCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SiteReportCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteReport'
+          description: ''
+  /api/v1/site-reports/{id}/:
+    get:
+      operationId: v1_site_reports_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this site report.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteReport'
+          description: ''
+  /api/v1/site-reports/{id}/approve/:
+    post:
+      operationId: v1_site_reports_approve_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this site report.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteReport'
+          description: ''
+  /api/v1/site-reports/{id}/reject/:
+    post:
+      operationId: v1_site_reports_reject_create
+      description: Rejection requires a comment — enforced in the service layer.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this site report.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteReport'
+          description: ''
+  /api/v1/site-reports/{id}/submit/:
+    post:
+      operationId: v1_site_reports_submit_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this site report.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteReport'
+          description: ''
+  /api/v1/tasks/:
+    get:
+      operationId: v1_tasks_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: enquiry
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - APPROVED
+          - ASSIGNED
+          - IN_PROGRESS
+          - REJECTED
+          - SUBMITTED
+        description: |-
+          * `ASSIGNED` - Assigned
+          * `IN_PROGRESS` - In Progress
+          * `SUBMITTED` - Submitted
+          * `APPROVED` - Approved
+          * `REJECTED` - Rejected
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSiteTaskListList'
+          description: ''
+    post:
+      operationId: v1_tasks_create
+      description: POST /tasks/ — a team leader assigns a technician.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteTaskCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SiteTaskCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SiteTaskCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteTaskList'
+          description: ''
+  /api/v1/tasks/{id}/:
+    get:
+      operationId: v1_tasks_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this site task.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteTaskList'
+          description: ''
+  /api/v1/tasks/{id}/events/:
+    get:
+      operationId: v1_tasks_events_list
+      description: The actor and timestamp behind every one of the five statuses.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: enquiry
+        schema:
+          type: integer
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this site task.
+        required: true
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - APPROVED
+          - ASSIGNED
+          - IN_PROGRESS
+          - REJECTED
+          - SUBMITTED
+        description: |-
+          * `ASSIGNED` - Assigned
+          * `IN_PROGRESS` - In Progress
+          * `SUBMITTED` - Submitted
+          * `APPROVED` - Approved
+          * `REJECTED` - Rejected
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTaskEventList'
+          description: ''
+  /api/v1/tasks/{id}/start/:
+    post:
+      operationId: v1_tasks_start_create
+      description: Assigned -> In Progress.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this site task.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteTaskList'
+          description: ''
+  /api/v1/users/:
+    get:
+      operationId: v1_users_list
+      description: |-
+        GET /api/v1/users/?role=TECHNICIAN — who a task can be assigned to.
+
+        Not in the original endpoint list, but the assign-a-site-visit screen needs
+        a dropdown of technicians and a team leader with no task history has no
+        other way to populate one. Deliberately narrow: only the roles that make
+        assignments can call it, and the response is id, name, email and role —
+        never phone numbers or anything else that would make it a staff directory.
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserSummary'
+          description: ''
+components:
+  schemas:
+    AssignTLRequest:
+      type: object
+      description: Omit team_leader_id to let the routing table decide.
+      properties:
+        team_leader_id:
+          type: integer
+          nullable: true
+    ClassifyRequest:
+      type: object
+      properties:
+        enquiry_type:
+          $ref: '#/components/schemas/EnquiryTypeEnum'
+        segment:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/SegmentEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        plant_type_id:
+          type: integer
+          nullable: true
+      required:
+      - enquiry_type
+    ContentTypeEnum:
+      enum:
+      - image/jpeg
+      - image/png
+      - image/webp
+      type: string
+      description: |-
+        * `image/jpeg` - image/jpeg
+        * `image/png` - image/png
+        * `image/webp` - image/webp
+    Customer:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 160
+        contact_person:
+          type: string
+          maxLength: 120
+        phone:
+          type: string
+          maxLength: 20
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        city:
+          type: string
+          maxLength: 80
+        state:
+          type: string
+          maxLength: 80
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+    CustomerInlineRequest:
+      type: object
+      description: |-
+        Customer details typed straight into the create-enquiry form.
+
+        The brief's create screen asks for customer name, contact and location on
+        the same form as the requirement, so the API accepts them inline and the
+        service reuses an existing customer when name and phone already match.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        contact_person:
+          type: string
+          maxLength: 120
+        phone:
+          type: string
+          maxLength: 20
+        email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        city:
+          type: string
+          maxLength: 80
+        state:
+          type: string
+          maxLength: 80
+      required:
+      - name
+    CustomerRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        contact_person:
+          type: string
+          maxLength: 120
+        phone:
+          type: string
+          maxLength: 20
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        city:
+          type: string
+          maxLength: 80
+        state:
+          type: string
+          maxLength: 80
+      required:
+      - name
+    EnquiryCreateRequest:
+      type: object
+      description: |-
+        The create-enquiry form.
+
+        Note what is absent: no code, no status, no owner. The code is generated by
+        the service (concurrency-safe), the status is always NEW, and the owner is
+        the Sales user creating it.
+      properties:
+        customer:
+          $ref: '#/components/schemas/CustomerInlineRequest'
+        customer_id:
+          type: integer
+          nullable: true
+        source_id:
+          type: integer
+        requirement:
+          type: string
+          minLength: 1
+        is_critical:
+          type: boolean
+          default: false
+      required:
+      - requirement
+      - source_id
+    EnquiryDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+          description: ENQ-<year>-<sequence>, e.g. ENQ-2026-0001
+        customer:
+          allOf:
+          - $ref: '#/components/schemas/Customer'
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/SourceChannel'
+          readOnly: true
+        requirement:
+          type: string
+          readOnly: true
+        enquiry_type:
+          allOf:
+          - $ref: '#/components/schemas/EnquiryTypeEnum'
+          readOnly: true
+        segment:
+          allOf:
+          - $ref: '#/components/schemas/SegmentEnum'
+          readOnly: true
+        plant_type:
+          allOf:
+          - $ref: '#/components/schemas/PlantType'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/EnquiryStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        is_critical:
+          type: boolean
+          readOnly: true
+          description: Critical enquiries are swept for 30-minute escalation.
+        escalated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        owner:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        assigned_tl:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        next_follow_up_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        po_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        order_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        lost_reason:
+          allOf:
+          - $ref: '#/components/schemas/LostReason'
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnquiryEvent'
+          readOnly: true
+        tasks:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        quotations:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        followups:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+      required:
+      - assigned_tl
+      - closed_at
+      - code
+      - created_at
+      - customer
+      - enquiry_type
+      - escalated_at
+      - events
+      - followups
+      - id
+      - is_critical
+      - lost_reason
+      - next_follow_up_date
+      - order_date
+      - owner
+      - plant_type
+      - po_amount
+      - quotations
+      - requirement
+      - segment
+      - source
+      - status
+      - status_label
+      - tasks
+      - updated_at
+    EnquiryEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        from_status:
+          type: string
+          readOnly: true
+        to_status:
+          type: string
+          readOnly: true
+        actor:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        comment:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - actor
+      - comment
+      - created_at
+      - from_status
+      - id
+      - to_status
+    EnquiryList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+          description: ENQ-<year>-<sequence>, e.g. ENQ-2026-0001
+        customer_name:
+          type: string
+          readOnly: true
+        customer_city:
+          type: string
+          readOnly: true
+        source_label:
+          type: string
+          readOnly: true
+        enquiry_type:
+          allOf:
+          - $ref: '#/components/schemas/EnquiryTypeEnum'
+          readOnly: true
+        segment:
+          allOf:
+          - $ref: '#/components/schemas/SegmentEnum'
+          readOnly: true
+        plant_type_code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/EnquiryStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        is_critical:
+          type: boolean
+          readOnly: true
+          description: Critical enquiries are swept for 30-minute escalation.
+        escalated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        owner_name:
+          type: string
+          readOnly: true
+        assigned_tl_name:
+          type: string
+          readOnly: true
+        next_follow_up_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        po_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        order_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - assigned_tl_name
+      - code
+      - created_at
+      - customer_city
+      - customer_name
+      - enquiry_type
+      - escalated_at
+      - id
+      - is_critical
+      - next_follow_up_date
+      - order_date
+      - owner_name
+      - plant_type_code
+      - po_amount
+      - segment
+      - source_label
+      - status
+      - status_label
+    EnquiryStatusEnum:
+      enum:
+      - NEW
+      - CLASSIFIED
+      - ROUTED
+      - TL_ASSIGNED
+      - VISIT_ASSIGNED
+      - IN_PROGRESS
+      - SUBMITTED
+      - APPROVED
+      - REJECTED
+      - QUOTED
+      - WON
+      - LOST
+      type: string
+      description: |-
+        * `NEW` - New
+        * `CLASSIFIED` - Classified
+        * `ROUTED` - Routed
+        * `TL_ASSIGNED` - Team Leader Assigned
+        * `VISIT_ASSIGNED` - Visit Assigned
+        * `IN_PROGRESS` - In Progress
+        * `SUBMITTED` - Report Submitted
+        * `APPROVED` - Report Approved
+        * `REJECTED` - Report Rejected
+        * `QUOTED` - Quoted
+        * `WON` - Won
+        * `LOST` - Lost
+    EnquiryTypeEnum:
+      enum:
+      - DIRECT_QUOTATION
+      - SITE_VISIT
+      type: string
+      description: |-
+        * `DIRECT_QUOTATION` - Direct Quotation
+        * `SITE_VISIT` - Site Visit
+    FollowUp:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        remark:
+          type: string
+          readOnly: true
+        next_follow_up_date:
+          type: string
+          format: date
+          readOnly: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - created_by
+      - id
+      - next_follow_up_date
+      - remark
+    FollowUpCreateRequest:
+      type: object
+      description: |-
+        One payload, because saving a remark and setting the next date is one
+        requirement — and therefore one transaction.
+      properties:
+        remark:
+          type: string
+          minLength: 1
+        next_follow_up_date:
+          type: string
+          format: date
+      required:
+      - next_follow_up_date
+      - remark
+    LoginRequest:
+      type: object
+      description: Adds the user payload so login is one request, not login + /me/.
+      properties:
+        email:
+          type: string
+          writeOnly: true
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - email
+      - password
+    LoseRequest:
+      type: object
+      properties:
+        lost_reason_id:
+          type: integer
+        comment:
+          type: string
+          default: ''
+      required:
+      - lost_reason_id
+    LostReason:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 40
+        label:
+          type: string
+          maxLength: 80
+      required:
+      - code
+      - id
+      - label
+    Me:
+      type: object
+      description: |-
+        What the frontend builds its routes and menu from.
+
+        Returning the resolved action list keeps authorisation in one place: the
+        React guard reads this, instead of a role -> menu map hard-coded in
+        TypeScript that would drift from core/permissions.py.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        full_name:
+          type: string
+          maxLength: 120
+        phone:
+          type: string
+          maxLength: 20
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        actions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        menus:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - actions
+      - email
+      - full_name
+      - id
+      - menus
+    MeasurementUnitEnum:
+      enum:
+      - MM
+      - CM
+      - M
+      - FT
+      type: string
+      description: |-
+        * `MM` - Millimetres
+        * `CM` - Centimetres
+        * `M` - Metres
+        * `FT` - Feet
+    NullEnum:
+      enum:
+      - null
+    PaginatedCustomerList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Customer'
+    PaginatedEnquiryEventList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnquiryEvent'
+    PaginatedEnquiryListList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnquiryList'
+    PaginatedQuotationDetailList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuotationDetail'
+    PaginatedSiteReportList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SiteReport'
+    PaginatedSiteTaskListList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SiteTaskList'
+    PaginatedTaskEventList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskEvent'
+    PlantType:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 40
+        label:
+          type: string
+          maxLength: 80
+      required:
+      - code
+      - id
+      - label
+    PresignRequest:
+      type: object
+      description: |-
+        POST /site-photos/presign/ — Part 2 uploads straight to S3.
+
+        A 4 MB photo streamed through Django would tie up a worker that could serve
+        twenty other requests, so the bytes never touch the API.
+      properties:
+        report_id:
+          type: integer
+        files:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 120
+          maxItems: 20
+          minItems: 1
+        content_type:
+          allOf:
+          - $ref: '#/components/schemas/ContentTypeEnum'
+          default: image/jpeg
+      required:
+      - files
+      - report_id
+    PriceMaster:
+      type: object
+      description: Read-only everywhere in the API. Writes go through the Django admin.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        item_code:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        uom:
+          type: string
+          readOnly: true
+          description: Unit of measure, e.g. NOS, KG, LTR, LOT
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+        category:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        effective_from:
+          type: string
+          format: date
+          readOnly: true
+      required:
+      - category
+      - description
+      - effective_from
+      - gst_rate
+      - id
+      - is_active
+      - item_code
+      - unit_price
+      - uom
+    QuotationCreateRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuotationLineInputRequest'
+        valid_until:
+          type: string
+          format: date
+          nullable: true
+        terms:
+          type: string
+          default: ''
+      required:
+      - items
+    QuotationDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        enquiry:
+          type: integer
+          readOnly: true
+        enquiry_code:
+          type: string
+          readOnly: true
+        customer_name:
+          type: string
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/QuotationStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        tax_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        grand_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        valid_until:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        terms:
+          type: string
+          readOnly: true
+        sent_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        pdf_key:
+          type: string
+          readOnly: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuotationItem'
+          readOnly: true
+      required:
+      - created_at
+      - created_by
+      - customer_name
+      - enquiry
+      - enquiry_code
+      - grand_total
+      - id
+      - items
+      - pdf_key
+      - sent_at
+      - status
+      - status_label
+      - subtotal
+      - tax_total
+      - terms
+      - valid_until
+      - version
+    QuotationItem:
+      type: object
+      description: Every value here is the snapshot, not a live Price Master lookup.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        price_master:
+          type: integer
+          readOnly: true
+          nullable: true
+        item_code:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        uom:
+          type: string
+          readOnly: true
+        qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        discount_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+        gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+        line_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - description
+      - discount_pct
+      - gst_rate
+      - id
+      - item_code
+      - line_total
+      - price_master
+      - qty
+      - unit_price
+      - uom
+    QuotationLineInputRequest:
+      type: object
+      description: |-
+        What the Sales user supplies: an item and a quantity.
+
+        Note what is *not* accepted: unit_price, description, gst_rate. Those come
+        from the Price Master, server-side, which is what "read-only for Sales"
+        means in practice — a crafted request cannot quote its own price.
+      properties:
+        item_code:
+          type: string
+          minLength: 1
+          maxLength: 40
+        qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        discount_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          default: '0.00'
+      required:
+      - item_code
+      - qty
+    QuotationStatusEnum:
+      enum:
+      - DRAFT
+      - SENT
+      - SUPERSEDED
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `SENT` - Sent
+        * `SUPERSEDED` - Superseded
+    ReviewRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          default: ''
+    RoleEnum:
+      enum:
+      - SALES
+      - TEAM_LEADER
+      - DESIGN_MANAGER
+      - ACCOUNTS
+      - ADMIN
+      - TECHNICIAN
+      type: string
+      description: |-
+        * `SALES` - Sales
+        * `TEAM_LEADER` - Team Leader
+        * `DESIGN_MANAGER` - Design Manager
+        * `ACCOUNTS` - Accounts
+        * `ADMIN` - Admin
+        * `TECHNICIAN` - Technician
+    SegmentEnum:
+      enum:
+      - PLANTS
+      - CHEMICALS
+      - SPARES_SERVICES
+      type: string
+      description: |-
+        * `PLANTS` - Plants
+        * `CHEMICALS` - Chemicals
+        * `SPARES_SERVICES` - Spares & Services
+    SitePhoto:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        client_uuid:
+          type: string
+          format: uuid
+          readOnly: true
+        storage_key:
+          type: string
+          readOnly: true
+        url:
+          type: string
+          description: |-
+            A time-limited URL, never a public one.
+
+            With S3 configured this is a presigned link; locally it is the media
+            URL. Either way the client never gets a durable public address.
+          readOnly: true
+        taken_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Device time, not upload time
+        gps_lat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          readOnly: true
+          nullable: true
+        gps_lng:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          readOnly: true
+          nullable: true
+        checksum:
+          type: string
+          readOnly: true
+          description: SHA-256 of the file
+        sort_order:
+          type: integer
+          readOnly: true
+      required:
+      - checksum
+      - client_uuid
+      - gps_lat
+      - gps_lng
+      - id
+      - sort_order
+      - storage_key
+      - taken_at
+      - url
+    SitePhotoRegisterRequest:
+      type: object
+      description: Confirm an upload that went straight to storage.
+      properties:
+        report_id:
+          type: integer
+        client_uuid:
+          type: string
+          format: uuid
+        storage_key:
+          type: string
+          minLength: 1
+          maxLength: 300
+        taken_at:
+          type: string
+          format: date-time
+          nullable: true
+        gps_lat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        gps_lng:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        checksum:
+          type: string
+          maxLength: 64
+        sort_order:
+          type: integer
+          default: 0
+      required:
+      - client_uuid
+      - report_id
+      - storage_key
+    SiteReport:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        task:
+          type: integer
+          readOnly: true
+        task_status:
+          type: string
+          readOnly: true
+        enquiry_code:
+          type: string
+          readOnly: true
+        customer_name:
+          type: string
+          readOnly: true
+        technician_name:
+          type: string
+          readOnly: true
+        client_uuid:
+          type: string
+          format: uuid
+          readOnly: true
+        attempt:
+          type: integer
+          readOnly: true
+          default: 1
+        plant_type:
+          allOf:
+          - $ref: '#/components/schemas/PlantType'
+          readOnly: true
+        height:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        width:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        unit:
+          allOf:
+          - $ref: '#/components/schemas/MeasurementUnitEnum'
+          readOnly: true
+        erection_location:
+          type: string
+          readOnly: true
+        layout_notes:
+          type: string
+          readOnly: true
+        water_sample_id:
+          type: string
+          readOnly: true
+        captured_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        gps_lat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          readOnly: true
+          nullable: true
+        gps_lng:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          readOnly: true
+          nullable: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        review_comment:
+          type: string
+          readOnly: true
+        reviewed_by:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        photos:
+          type: array
+          items:
+            $ref: '#/components/schemas/SitePhoto'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - attempt
+      - captured_at
+      - client_uuid
+      - created_at
+      - customer_name
+      - enquiry_code
+      - erection_location
+      - gps_lat
+      - gps_lng
+      - height
+      - id
+      - layout_notes
+      - photos
+      - plant_type
+      - review_comment
+      - reviewed_at
+      - reviewed_by
+      - submitted_at
+      - task
+      - task_status
+      - technician_name
+      - unit
+      - water_sample_id
+      - width
+    SiteReportCreateRequest:
+      type: object
+      description: |-
+        The Part 2 contract, built now and used by the web technician screen too.
+
+        `client_uuid` is generated on the device. Combined with the unique
+        constraint on the column, a retried sync is a no-op instead of a duplicate.
+      properties:
+        task_id:
+          type: integer
+        client_uuid:
+          type: string
+          format: uuid
+        plant_type_id:
+          type: integer
+          nullable: true
+        height:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        width:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        unit:
+          allOf:
+          - $ref: '#/components/schemas/MeasurementUnitEnum'
+          default: M
+        erection_location:
+          type: string
+          maxLength: 200
+        layout_notes:
+          type: string
+        water_sample_id:
+          type: string
+          maxLength: 60
+        captured_at:
+          type: string
+          format: date-time
+          nullable: true
+        gps_lat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        gps_lng:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+      required:
+      - height
+      - task_id
+      - width
+    SiteTaskCreateRequest:
+      type: object
+      description: A team leader assigning a site visit.
+      properties:
+        enquiry_id:
+          type: integer
+        assigned_to_id:
+          type: integer
+        due_date:
+          type: string
+          format: date
+          nullable: true
+        instructions:
+          type: string
+          default: ''
+      required:
+      - assigned_to_id
+      - enquiry_id
+    SiteTaskList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        enquiry:
+          type: integer
+          readOnly: true
+        enquiry_code:
+          type: string
+          readOnly: true
+        customer_name:
+          type: string
+          readOnly: true
+        customer_city:
+          type: string
+          readOnly: true
+        requirement:
+          type: string
+          readOnly: true
+        plant_type_code:
+          type: string
+          readOnly: true
+        assigned_to:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        assigned_by:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TaskStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        due_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        instructions:
+          type: string
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        latest_report_id:
+          type: integer
+          nullable: true
+          readOnly: true
+      required:
+      - assigned_by
+      - assigned_to
+      - created_at
+      - customer_city
+      - customer_name
+      - due_date
+      - enquiry
+      - enquiry_code
+      - id
+      - instructions
+      - latest_report_id
+      - plant_type_code
+      - requirement
+      - started_at
+      - status
+      - status_label
+      - submitted_at
+    SourceChannel:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 40
+        label:
+          type: string
+          maxLength: 80
+        sort_order:
+          type: integer
+          maximum: 32767
+          minimum: 0
+      required:
+      - code
+      - id
+      - label
+    TaskEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        from_status:
+          type: string
+          readOnly: true
+        to_status:
+          type: string
+          readOnly: true
+        actor:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        comment:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - actor
+      - comment
+      - created_at
+      - from_status
+      - id
+      - to_status
+    TaskStatusEnum:
+      enum:
+      - ASSIGNED
+      - IN_PROGRESS
+      - SUBMITTED
+      - APPROVED
+      - REJECTED
+      type: string
+      description: |-
+        * `ASSIGNED` - Assigned
+        * `IN_PROGRESS` - In Progress
+        * `SUBMITTED` - Submitted
+        * `APPROVED` - Approved
+        * `REJECTED` - Rejected
+    UserSummary:
+      type: object
+      description: The shape every other serializer uses when it needs to name a person.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+      required:
+      - email
+      - full_name
+      - id
+      - role
+    WinRequest:
+      type: object
+      properties:
+        po_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        order_date:
+          type: string
+          format: date
+      required:
+      - order_date
+      - po_amount
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
