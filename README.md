@@ -389,7 +389,7 @@ docker compose exec api sh -c "python manage.py graph_models \
   > /app/docs/er-diagram.dot && dot -Tpng -Gdpi=110 /app/docs/er-diagram.dot -o /app/docs/er-diagram.png"
 ```
 
-### The 17 tables
+### The 19 tables
 
 | Group | Tables |
 | --- | --- |
@@ -404,6 +404,11 @@ docker compose exec api sh -c "python manage.py graph_models \
 
 Every table carries `created_at` and `updated_at`; every table recording an action carries
 `created_by`.
+
+*(The implementation plan called this "17 tables" while listing 19 — the count was wrong in the
+plan, not the schema. Django additionally creates `app_user_groups` and
+`app_user_user_permissions` for `PermissionsMixin`, which are framework plumbing rather than
+business tables.)*
 
 **Constraints that live in migrations, not in hope:**
 
