@@ -37,3 +37,8 @@ dist/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# The hiring brief and planning notes: inputs to the work, not part of the product.
+docs/brief/
+# Intermediate for the ER diagram; the committed PNG/SVG are the deliverables.
+docs/er-diagram.dot
