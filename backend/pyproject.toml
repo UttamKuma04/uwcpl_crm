@@ -1,7 +1,9 @@
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-exclude = ["*/migrations/*"]
+# docs/ is bind-mounted into the container at /app/docs; it holds the brief
+# and generated artefacts, none of which are source.
+exclude = ["*/migrations/*", "docs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "C4", "DJ", "RUF"]

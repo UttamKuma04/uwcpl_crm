@@ -42,15 +42,19 @@ class EnquiryCodeConcurrencyTest(TransactionTestCase):
 
     def _make(self, index: int) -> str:
         # Each thread needs its own connection: Django connections are not
-        # thread-safe, and a shared one would serialise the test into
-        # proving nothing.
+        # thread-safe, and a shared one would serialise the test into proving
+        # nothing. Closing again at the end releases it, so the test database
+        # can actually be dropped during teardown.
         connection.close()
-        return create_enquiry(
-            actor=self.actor,
-            customer=self.customer,
-            source=self.source,
-            requirement=f"Concurrent requirement {index}",
-        ).code
+        try:
+            return create_enquiry(
+                actor=self.actor,
+                customer=self.customer,
+                source=self.source,
+                requirement=f"Concurrent requirement {index}",
+            ).code
+        finally:
+            connection.close()
 
     def test_fifty_parallel_creates_yield_fifty_unique_gapless_codes(self) -> None:
         with ThreadPoolExecutor(max_workers=THREADS) as pool:
