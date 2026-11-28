@@ -16,6 +16,24 @@ import type { ApiErrorBody } from './types';
 
 const baseURL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api/v1';
 
+/**
+ * The origin the API is served from, for links that leave the SPA — Swagger UI
+ * and the Django admin.
+ *
+ * In production VITE_API_BASE_URL is the relative "/api/v1", so this resolves
+ * to the page's own origin and the links follow the deployment. In dev the
+ * variable is absolute (localhost:8000) and they point at the API port.
+ * Hard-coding localhost here, as these links once did, breaks every one of
+ * them the moment the app is deployed anywhere.
+ */
+export const apiOrigin: string = (() => {
+  try {
+    return new URL(baseURL, window.location.origin).origin;
+  } catch {
+    return window.location.origin;
+  }
+})();
+
 let accessToken: string | null = null;
 let onAuthLost: (() => void) | null = null;
 

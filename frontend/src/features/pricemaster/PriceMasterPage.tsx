@@ -5,7 +5,7 @@
  * "Editable by Admin only" is implemented as the absence of an API write path
  * plus the Django admin, which also records every change in price_history.
  */
-import { parseApiError } from '@/api/client';
+import { apiOrigin, parseApiError } from '@/api/client';
 import { usePriceMaster } from '@/api/hooks';
 import { useAuth } from '@/auth/AuthContext';
 import { Badge, Card, Empty, ErrorBanner, Spinner } from '@/components/ui';
@@ -28,7 +28,7 @@ export function PriceMasterPage() {
         {hasMenu('admin') && (
           <a
             className="btn primary"
-            href="http://localhost:8000/admin/catalog/pricemaster/"
+            href={`${apiOrigin}/admin/catalog/pricemaster/`}
             target="_blank"
             rel="noreferrer"
           >

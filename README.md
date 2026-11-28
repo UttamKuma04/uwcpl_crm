@@ -7,6 +7,25 @@ Part 2 (the field team's mobile app) is out of scope here but shares **this** ba
 **this** database. The endpoints it needs already exist and are exercised by this submission,
 not merely declared — see [Part 2 readiness](#8-known-gaps-and-what-is-next).
 
+## Live demo
+
+**https://13.127.238.80.nip.io** — sign in with any account from
+[Demo credentials](#2-demo-credentials); they all share the password `uwcpl@2026`.
+
+| | |
+| --- | --- |
+| API documentation | https://13.127.238.80.nip.io/api/docs/ |
+| Django admin (Price Master, routing rules) | https://13.127.238.80.nip.io/admin/ |
+
+Running on a single EC2 instance in `ap-south-1` from `docker-compose.prod.yml`:
+nginx serves the built SPA and proxies the API to gunicorn. A real Let's Encrypt
+certificate, issued for the `nip.io` hostname — which resolves to the instance's
+address, so HTTPS needs no domain purchase. Port 22 is closed; administration is
+through SSM. See [`deploy/aws/`](deploy/aws/) for the bootstrap.
+
+> It is a demo host with seeded data and published credentials. Treat anything
+> you enter there as public.
+
 ---
 
 ## 1. What this is and how to run it

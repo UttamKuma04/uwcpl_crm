@@ -7,6 +7,7 @@
  * and a Technician get different menus without this file knowing why.
  */
 import { NavLink, Outlet } from 'react-router-dom';
+import { apiOrigin } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import type { MenuKey } from '@/api/types';
 import { Badge } from './ui';
@@ -45,7 +46,7 @@ export function Layout() {
             </NavLink>
           ))}
           {hasMenu('admin') && (
-            <a href="http://localhost:8000/admin/" target="_blank" rel="noreferrer">
+            <a href={`${apiOrigin}/admin/`} target="_blank" rel="noreferrer">
               Django admin ↗
             </a>
           )}
@@ -60,7 +61,12 @@ export function Layout() {
       <div className="main">
         <header className="topbar">
           <div className="row">
-            <a className="small muted" href="http://localhost:8000/api/docs/" target="_blank" rel="noreferrer">
+            <a
+              className="small muted"
+              href={`${apiOrigin}/api/docs/`}
+              target="_blank"
+              rel="noreferrer"
+            >
               API docs ↗
             </a>
           </div>
