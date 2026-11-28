@@ -24,6 +24,12 @@ x-django-env: &django-env
   CELERY_RESULT_BACKEND: redis://redis:6379/2
   CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost}
   ESCALATION_MINUTES: ${ESCALATION_MINUTES:-30}
+  # These have to be listed here to reach the container: this file passes an
+  # explicit environment map rather than env_file, so a variable added to
+  # .env.prod and not named here is silently ignored.
+  THROTTLE_LOGIN: ${THROTTLE_LOGIN:-5/min}
+  THROTTLE_USER: ${THROTTLE_USER:-1000/hour}
+  THROTTLE_ANON: ${THROTTLE_ANON:-20/hour}
   SEED_DEFAULT_PASSWORD: ${SEED_DEFAULT_PASSWORD:-uwcpl@2026}
   NOTIFICATION_BACKEND: ${NOTIFICATION_BACKEND:-notifications.backends.console.ConsoleBackend}
 
