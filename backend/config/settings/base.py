@@ -220,10 +220,17 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.UserRateThrottle",
         "rest_framework.throttling.AnonRateThrottle",
     ],
+    # Configurable because the right anon rate depends on what the host is for.
+    # 20/hour suits an API with no public surface; it is far too tight for a
+    # demo host, where every page load costs one unauthenticated request — the
+    # session-restore call to /auth/refresh/ — so a reviewer clicking around
+    # would start seeing 429s within a few minutes.
+    #
+    # The login scope is the one that matters for brute force and is left alone.
     "DEFAULT_THROTTLE_RATES": {
-        "login": "5/min",
-        "user": "1000/hour",
-        "anon": "20/hour",
+        "login": env("THROTTLE_LOGIN", default="5/min"),
+        "user": env("THROTTLE_USER", default="1000/hour"),
+        "anon": env("THROTTLE_ANON", default="20/hour"),
     },
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
