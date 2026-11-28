@@ -1,0 +1,19 @@
+# Build the SPA, then serve the static output from nginx.
+# The dev image runs `vite dev`; this one never ships a dev server.
+FROM node:20-alpine AS build
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY . .
+# VITE_ variables are inlined at build time, not read at runtime, so the API
+# base URL has to be known here.
+ARG VITE_API_BASE_URL=/api/v1
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+RUN npm run build
+
+FROM nginx:1.27-alpine
+COPY --from=build /app/dist /usr/share/nginx/html
+COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80

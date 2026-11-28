@@ -42,8 +42,22 @@ case "${1:-api}" in
     ;;
   gunicorn)
     wait_for_db
+    echo "--> migrate"
     python manage.py migrate --noinput
+    echo "--> collectstatic"
     python manage.py collectstatic --noinput
+    # Unlike the dev role, production does NOT seed by default: demo users in a
+    # real deployment would be a back door. Honoured when asked for explicitly,
+    # because a review host does want them.
+    if truthy "${AUTO_SEED:-False}"; then
+      echo "--> seed_demo (AUTO_SEED is on — demo accounts will exist)"
+      python manage.py seed_demo
+    fi
+    if ! truthy "${DJANGO_HTTPS:-True}"; then
+      echo "!!  DJANGO_HTTPS=False: HTTPS redirect and Secure cookies are OFF." >&2
+      echo "!!  Acceptable only for a throwaway demo reached over plain http." >&2
+    fi
+    echo "--> gunicorn on 0.0.0.0:8000"
     exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers "${WEB_CONCURRENCY:-3}"
     ;;
   worker)

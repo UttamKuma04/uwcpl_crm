@@ -20,10 +20,13 @@ staticfiles/
 mediafiles/
 db.sqlite3
 
-# Secrets — .env.example is committed, .env never is
+# Secrets. Real env files never; the *.example templates always.
+# The negation has to cover every *.example, not just .env.example — otherwise
+# .env.prod.example is swallowed by the .env.* rule above it.
 .env
 .env.*
 !.env.example
+!.env.*.example
 
 # Node
 node_modules/
@@ -42,3 +45,6 @@ desktop.ini
 docs/brief/
 # Intermediate for the ER diagram; the committed PNG/SVG are the deliverables.
 docs/er-diagram.dot
+
+# Production environment file, same rule as .env
+.env.prod

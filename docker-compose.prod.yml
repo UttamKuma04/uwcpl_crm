@@ -1,0 +1,123 @@
+# Production stack. Differs from docker-compose.yml in four ways that matter:
+#
+#   api   — gunicorn behind nginx, not `runserver`
+#   web   — the built SPA served by nginx, not a Vite dev server
+#   ports — only nginx is published; Postgres and Redis stay on the private
+#           network, so the database is not reachable from the internet
+#   env   — config.settings.prod, which requires a real DJANGO_SECRET_KEY
+#
+# One origin (nginx) serves the SPA and proxies /api, so there is no CORS in
+# production and the refresh cookie is same-origin.
+#
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+name: uwcpl-crm-prod
+
+x-django-env: &django-env
+  DJANGO_SETTINGS_MODULE: config.settings.prod
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY in .env.prod}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?set DJANGO_ALLOWED_HOSTS in .env.prod}
+  DJANGO_HTTPS: ${DJANGO_HTTPS:-True}
+  DATABASE_URL: postgres://${POSTGRES_USER:-uwcpl}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-uwcpl}
+  POSTGRES_HOST: db
+  REDIS_URL: redis://redis:6379/0
+  CELERY_BROKER_URL: redis://redis:6379/1
+  CELERY_RESULT_BACKEND: redis://redis:6379/2
+  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost}
+  ESCALATION_MINUTES: ${ESCALATION_MINUTES:-30}
+  SEED_DEFAULT_PASSWORD: ${SEED_DEFAULT_PASSWORD:-uwcpl@2026}
+  NOTIFICATION_BACKEND: ${NOTIFICATION_BACKEND:-notifications.backends.console.ConsoleBackend}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-uwcpl}
+      POSTGRES_USER: ${POSTGRES_USER:-uwcpl}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-uwcpl} -d ${POSTGRES_DB:-uwcpl}"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    # No ports: — the database is reachable only from this compose network.
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --save 60 1 --appendonly no
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    command: ["gunicorn"]
+    environment:
+      <<: *django-env
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-3}
+      AUTO_SEED: ${AUTO_SEED:-False}
+    volumes:
+      - media:/app/mediafiles
+      - static:/app/staticfiles
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  worker:
+    build: ./backend
+    restart: unless-stopped
+    command: ["worker"]
+    environment:
+      <<: *django-env
+      AUTO_MIGRATE: "False"
+      AUTO_SEED: "False"
+    volumes:
+      - media:/app/mediafiles
+    depends_on:
+      api: {condition: service_started}
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  beat:
+    build: ./backend
+    restart: unless-stopped
+    command: ["beat"]
+    environment:
+      <<: *django-env
+      AUTO_MIGRATE: "False"
+      AUTO_SEED: "False"
+    depends_on:
+      api: {condition: service_started}
+      redis: {condition: service_healthy}
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args:
+        # Same origin as the page, so the SPA calls /api/v1 relatively and
+        # nginx proxies it. No CORS, no hard-coded host.
+        VITE_API_BASE_URL: /api/v1
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      # Read-only: nginx serves uploaded photos directly, and has no business
+      # writing to them.
+      - media:/var/www/media:ro
+    depends_on:
+      api: {condition: service_started}
+
+volumes:
+  pgdata:
+  redisdata:
+  media:
+  static:
