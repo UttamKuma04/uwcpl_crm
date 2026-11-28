@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# Django
+*.log
+# Celery beat writes its schedule into the bind-mounted backend directory.
+celerybeat-schedule*
+celerybeat.pid
+staticfiles/
+mediafiles/
+db.sqlite3
+
+# Secrets — .env.example is committed, .env never is
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,108 @@
+# UWCPL CRM — Part 1. Six services, one file.
+#   db / redis  : infrastructure
+#   api         : Django + DRF (the only backend both the web app and Part 2's mobile app talk to)
+#   worker      : Celery worker — three queues so a slow PDF cannot delay an escalation check
+#   beat        : Celery beat — runs the escalation sweep every minute
+#   web         : React + TypeScript dev server
+name: uwcpl-crm
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-uwcpl}
+      POSTGRES_USER: ${POSTGRES_USER:-uwcpl}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-uwcpl-dev-password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-uwcpl} -d ${POSTGRES_DB:-uwcpl}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --save "" --appendonly no
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    command: ["api"]
+    env_file: [.env]
+    environment:
+      POSTGRES_HOST: db
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+    volumes:
+      - ./backend:/app
+      - ./docs:/app/docs          # so `manage.py graph_models` writes the ER diagram into the repo
+      - media:/app/mediafiles
+    ports:
+      - "8000:8000"
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  worker:
+    build: ./backend
+    command: ["worker"]
+    env_file: [.env]
+    environment:
+      POSTGRES_HOST: db
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      AUTO_MIGRATE: "False"
+      AUTO_SEED: "False"
+    volumes:
+      - ./backend:/app
+      - media:/app/mediafiles
+    depends_on:
+      api: {condition: service_started}
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  beat:
+    build: ./backend
+    command: ["beat"]
+    env_file: [.env]
+    environment:
+      POSTGRES_HOST: db
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      AUTO_MIGRATE: "False"
+      AUTO_SEED: "False"
+    volumes:
+      - ./backend:/app
+    depends_on:
+      api: {condition: service_started}
+      redis: {condition: service_healthy}
+
+  web:
+    build: ./frontend
+    env_file: [.env]
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000/api/v1
+    volumes:
+      - ./frontend:/app
+      - web_node_modules:/app/node_modules
+    ports:
+      - "5173:5173"
+    depends_on:
+      api: {condition: service_started}
+
+volumes:
+  pgdata:
+  media:
+  web_node_modules:

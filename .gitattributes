@@ -1,0 +1,18 @@
+# Normalise to LF in the repository. This is not cosmetic: entrypoint.sh runs
+# inside a Linux container, and a CRLF shebang line fails with
+# "bad interpreter: /usr/bin/env bash^M" — which would break the one command
+# the README promises works on a fresh clone.
+* text=auto eol=lf
+
+*.sh      text eol=lf
+Dockerfile text eol=lf
+*.py      text eol=lf
+*.ts      text eol=lf
+*.tsx     text eol=lf
+*.yml     text eol=lf
+*.json    text eol=lf
+*.md      text eol=lf
+
+*.png binary
+*.jpg binary
+*.pdf binary
